@@ -1,0 +1,14 @@
+# PlatformIO build output
+Code/.pio/
+Code/.vscode/
+
+# KiCad backups / lock files
+Electronics/*-backups/
+Electronics/*.lck
+Electronics/fp-info-cache
+
+# Office / SolidWorks lock files
+~$*
+
+# KiCad local history (its own git repo, managed by KiCad)
+Electronics/.history/
