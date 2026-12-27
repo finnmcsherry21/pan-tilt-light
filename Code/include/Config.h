@@ -79,6 +79,14 @@ constexpr float TILT_MAX_DEG = 180.0f;
 constexpr float PAN_HOME_DEG = 90.0f;   // position at power-up and when aiming is off
 constexpr float TILT_HOME_DEG = 90.0f;
 
+constexpr uint32_t SERVO_START_GAP_MS = 500;  // pan moves first at power-up, then tilt
+
+// Catch a bad limit while compiling, not on the car.
+static_assert(PAN_MIN_DEG >= 0 && PAN_MIN_DEG <= PAN_HOME_DEG && PAN_HOME_DEG <= PAN_MAX_DEG && PAN_MAX_DEG <= SERVO_TRAVEL_DEG,
+              "Pan needs 0 <= MIN <= HOME <= MAX <= SERVO_TRAVEL_DEG");
+static_assert(TILT_MIN_DEG >= 0 && TILT_MIN_DEG <= TILT_HOME_DEG && TILT_HOME_DEG <= TILT_MAX_DEG && TILT_MAX_DEG <= SERVO_TRAVEL_DEG,
+              "Tilt needs 0 <= MIN <= HOME <= MAX <= SERVO_TRAVEL_DEG");
+
 constexpr float MAX_SPEED_DEG_S = 70.0f;   // full stick deflection
 constexpr float HOME_SPEED_DEG_S = 45.0f;  // glide back to home when aiming is off
 constexpr float STICK_SMOOTHING = 0.12f;   // 0..1, lower = smoother/slower response

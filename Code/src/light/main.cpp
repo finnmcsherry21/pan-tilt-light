@@ -90,7 +90,11 @@ void setup() {
   ESP32PWM::allocateTimer(1);
   panServo.setPeriodHertz(50);
   tiltServo.setPeriodHertz(50);
+  // Home one servo at a time. Both jump at full speed here, and two start-up
+  // currents together can pull the 6 V rail down and reset the ESP32.
   panServo.attach(PAN_SERVO_PIN, SERVO_MIN_US, SERVO_MAX_US);
+  panServo.writeMicroseconds(degToUs(panDeg));
+  delay(SERVO_START_GAP_MS);
   tiltServo.attach(TILT_SERVO_PIN, SERVO_MIN_US, SERVO_MAX_US);
   writeServos();  // go to home
 
@@ -120,7 +124,9 @@ void loop() {
   rxMs = lastRxMs;
   portEXIT_CRITICAL(&rxMux);
 
-  bool linked = rxMs != 0 && (now - rxMs) < LINK_TIMEOUT_MS;
+  // Signed: a packet can land after `now` was read, which makes the age -1 ms.
+  // Unsigned, that wrapped to 49 days and dropped the link for one cycle (the light blinked).
+  bool linked = rxMs != 0 && (int32_t)(now - rxMs) < (int32_t)LINK_TIMEOUT_MS;
 
   static bool wasLinked = false;
   if (wasLinked != linked)

@@ -45,6 +45,8 @@ Code/                    PlatformIO project for BOTH boards (open this folder in
 Electronics/             KiCad wiring schematic (a wiring reference; there is no PCB)
 Solidworks/              mechanical CAD: base, cover, hood mount, pulleys, controller box
 Other/                   build notes, setup notes, photos
+docs/ENGINEERING_ANALYSIS.md   heat, surge, vibration and torque checks (script in Analysis/)
+BOM.csv                  what you have and what to buy, with prices
 ```
 
 > The firmware used to live in two separate PlatformIO projects in OneDrive (`JoystickESP`, `ServoESP`). Those originals were left untouched. `Code/` replaces both of them, and the new firmware adds the safety behaviour described below.
@@ -54,6 +56,8 @@ Other/                   build notes, setup notes, photos
 ## Hardware
 
 ### Bill of materials (as currently planned)
+
+Prices, links and what you already own are in [BOM.csv](BOM.csv).
 
 | Part | Where | Notes |
 |---|---|---|
@@ -196,7 +200,7 @@ ESP32 GPIO 27 ──► 100 Ω ──► Gate ;  10 kΩ from Gate to Source (kee
 
 ### 2. The buck converter on the hood is on the unfused side of the fuse
 
-In the schematic, the hood buck converter's input connects to the battery side of F1. Only the light is protected. A short in the buck, a servo or a pinched wire would be fed straight from the car battery. **Put the fuse first, at the fuse-box tap, before anything branches off.** Size it for the light's current plus about 1 A. For example, a 36 W light draws about 3 A, so a 5 A fuse. Stay under the tap's 10 A rating.
+In the schematic, the hood buck converter's input connects to the battery side of F1. Only the light is protected. A short in the buck, a servo or a pinched wire would be fed straight from the car battery. **Put the fuse first, at the fuse-box tap, before anything branches off.** Size it for the light plus both servos. For example, a 36 W light plus both servos stalled draws about 5.5 A, so a 7.5 A fuse. Stay under the tap's 10 A rating.
 
 ### 3. One LM2596 can't run two servos and the ESP32
 
@@ -212,7 +216,7 @@ Also note that **the servo buck's OUT− (V_out_neg) connects to nothing** in th
 
 A running car sits at 13.8–14.4 V. Cranking dips it, and load-dump spikes can briefly reach 40 V or more. The LM2596 is rated to 40 V input. On the feed to the electronics (not the light), add:
 
-- a **TVS diode** across the 12 V feed after the fuse, for example a **1.5KE24A** or **SMBJ24A**;
+- a **TVS diode** across the 12 V feed after the fuse, an **SM8S24A**. Small parts such as the 1.5KE24A and SMBJ24A are not enough: a load dump can last 0.4 s and puts about 40 times their rated energy into them ([numbers](docs/ENGINEERING_ANALYSIS.md));
 - **reverse-polarity protection**, for example a Schottky diode in series (such as an SS54). It costs about 0.4 V, which the buck doesn't care about.
 
 ### 5. The 9 V battery is a poor power source for the joystick box
@@ -236,7 +240,7 @@ The schematic has GND → 220 Ω → LED **anode**, and the LED **cathode** → 
 
 ### 9. Heat and water on the hood
 
-- A dark hood in summer sun gets well above **60 °C**, and PLA softens around 55–60 °C. Print every part that lives outside in **PETG or ASA**.
+- A dark hood in summer sun gets well above **60 °C**, and PLA softens around 55–60 °C. A black box on a parked car reaches about 75–80 °C, which is also too hot for PETG (69 °C). Print every part that lives outside in **ASA**, in white or light grey if you can. A joystick box left on the dashboard needs ASA too.
 - Water: the gaskets are a good start. Add a small breather vent (a Gore-style vent plug) so the enclosure doesn't pump in moist air as it heats and cools. Conformal-coat the light-unit ESP32 and the buck converters.
 - At highway speed the wind puts a real load on the head. The servos hold against it only while they're powered. The GT2 belt reduction helps. If the head creeps, add more reduction or a friction or detent element.
 

@@ -1,0 +1,21 @@
+status,item,need,own,price_usd,link,use
+buy,SM8S24A surge suppressor (DO-218AB),1,0,8.08,https://www.amazon.com/dp/B0DWT88CP4,"Across fused 12 V, before the converters"
+buy,"XL4015 5 A buck converter, 4 pack",1 board,0,9.49,https://www.amazon.com/dp/B0HL96C71J,6.0 V servo supply. Keep the LM2596 for the ESP32
+buy,"SB540 Schottky diode 40 V 5 A, 10 pack",1,0,7.11,https://www.amazon.com/dp/B0D4HMCK3L,"In series, after the surge suppressor. Blocks reversed power"
+buy,"ASA filament, 1 kg",1 spool,0,19.99,https://www.amazon.com/dp/B0DZHGXSXY,"Every part on the hood, and the joystick box if it lives on the dash. White or light grey runs about 15 C cooler"
+buy,"ESP32 DevKit 30 pin USB-C, 3 pack",1 board,1,17.49,https://www.amazon.com/dp/B0DNYR973V,Tracker lists 1 and this project needs 2. Skip if both boards are already built in
+have,ESP32 DevKit V1 USB-C,1,1,0.00,hardware tracker,One end of the link
+have,MG996R servo,2,8,0.00,hardware tracker,Pan and tilt
+have,GT2 20-tooth pulley,4,8,0.00,hardware tracker,Pan and tilt drives. Count assumed
+have,LM2596 buck converter,1,5,0.00,hardware tracker,5.0 V for the hood ESP32 only
+have,IRLZ44N MOSFET,1,12,0.00,hardware tracker,Light switch. Do not use an IRFZ44N
+have,1000 uF 25 V capacitor,2,10,0.00,hardware tracker,On the 6 V servo rail
+have,Inline blade fuse holder,1,4,0.00,hardware tracker,"At the fuse tap, before anything branches"
+have,7.5 A blade fuse,1,5,0.00,hardware tracker,5.5 A worst case with a 36 W light
+have,Joystick module,1,1,0.00,hardware tracker,Power from 3.3 V only
+have,Green LED,1,5,0.00,hardware tracker,Joystick box status
+have,"Resistors 100 ohm, 220 ohm, 10 k",1 each,kit,0.00,hardware tracker,"Gate, LED, gate pull-down"
+have,USB-A to USB-C cable,1,1,0.00,hardware tracker,Joystick box power from the car USB port. Replaces the 9 V battery
+check,"GT2 belts, ball bearings, gaskets, light, fuse tap",as built,?,,,Sizes and counts were not readable from the SolidWorks files
+check,"16-18 AWG wire, sealed connector, grommets, breather vent",as needed,?,,,Not in the tracker
+total,Parts to buy before shipping and tax,,,62.16,,Prices checked December 27 2026

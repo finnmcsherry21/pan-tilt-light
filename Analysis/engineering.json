@@ -1,0 +1,143 @@
+{
+ "box_C": {
+  "black": {
+   "parked, summer, electronics off": 74.97097378277154,
+   "parked, summer, electronics on": 80.82303370786516,
+   "driving at 50 km/h": 50.41947565543071
+  },
+  "white": {
+   "parked, summer, electronics off": 59.938202247191015,
+   "parked, summer, electronics on": 65.79026217228464,
+   "driving at 50 km/h": 46.410736579275905
+  }
+ },
+ "cabin_C": {
+  "air after 1 h in sun": 47,
+  "dashboard average after 1 h in sun": 69
+ },
+ "load_dump": {
+  "clamped alternator, 35 V": {
+   "SMBJ24A": {
+    "V_peak": 31.434228187919462,
+    "I_peak": 4.754362416107382,
+    "energy_J": 41.55628972918015,
+    "rated_J": 0.864,
+    "survives": false
+   },
+   "1.5KE24A": {
+    "V_peak": 26.356228172293363,
+    "I_peak": 11.525029103608846,
+    "energy_J": 91.62239665664151,
+    "rated_J": 2.16,
+    "survives": false
+   },
+   "SM8S24A": {
+    "V_peak": 28.63882863340564,
+    "I_peak": 8.481561822125812,
+    "energy_J": 67.78497840797483,
+    "rated_J": 74.88,
+    "survives": true
+   }
+  },
+  "unclamped, 79 V 4 ohm": {
+   "SMBJ24A": {
+    "V_peak": 35.30944262295082,
+    "I_peak": 10.280131147540983,
+    "energy_J": 33.337169902202966,
+    "rated_J": 0.864,
+    "survives": false
+   },
+   "1.5KE24A": {
+    "V_peak": 26.524320279371416,
+    "I_peak": 12.34721875779496,
+    "energy_J": 36.03305615457378,
+    "rated_J": 2.16,
+    "survives": false
+   },
+   "SM8S24A": {
+    "V_peak": 28.84965225692077,
+    "I_peak": 11.800081821900996,
+    "energy_J": 33.756755382563824,
+    "rated_J": 74.88,
+    "survives": true
+   }
+  },
+  "unclamped, 101 V 0.5 ohm": {
+   "SMBJ24A": {
+    "V_peak": 63.326845637583894,
+    "I_peak": 50.23087248322149,
+    "energy_J": 274.2240546101094,
+    "rated_J": 0.864,
+    "survives": false
+   },
+   "1.5KE24A": {
+    "V_peak": 40.49359720605355,
+    "I_peak": 80.67520372526192,
+    "energy_J": 336.0086041712063,
+    "rated_J": 2.16,
+    "survives": false
+   },
+   "SM8S24A": {
+    "V_peak": 33.79284164859002,
+    "I_peak": 89.60954446854664,
+    "energy_J": 316.821080083109,
+    "rated_J": 74.88,
+    "survives": false
+   }
+  }
+ },
+ "jump_start_26V": {
+  "SMBJ24A": "standoff 24 V, breakdown from 26.7 V: ok",
+  "1.5KE24A": "breakdown from 22.8 V: conducts for the full 60 s and burns",
+  "SM8S24A": "breakdown from 26.7 V: ok"
+ },
+ "rails": {
+  "two_servos_stalled_A": 5.0,
+  "lm2596_A": 2.0,
+  "xl4015_A": 5.0,
+  "fuse_A_at_12V": 5.5123376623376625,
+  "lamp_A": 2.5714285714285716,
+  "lamp_drop_18AWG_6m_V": 0.32400000000000007
+ },
+ "mosfet": {
+  "IRLZ44N at 3.3 V": {
+   "loss_W": 0.6347755102040817,
+   "junction_C_in_75C_box": 114.35608163265306
+  },
+  "IRFZ44N at 3.3 V (not logic level)": {
+   "loss_W": 6.612244897959185,
+   "junction_C_in_75C_box": 484.95918367346945
+  }
+ },
+ "parked_drain": {
+  "mA": 65.98039215686275,
+  "Ah_per_day": 1.5835294117647059,
+  "days_to_half_of_60Ah": 18.945022288261516
+ },
+ "vibration": {
+  "input_rms_g": 2.8321131777319732,
+  "peak_g": {
+   "20 Hz mount": 19.28894854921779,
+   "40 Hz mount": 21.706506151159985,
+   "80 Hz mount": 16.516817315556523,
+   "150 Hz mount": 9.535049283402778
+  }
+ },
+ "post": {
+  "moment_Nm": 16.038059424687322,
+  "bend_MPa": 3.14558102708338,
+  "bolt_pull_N": 267.30099041145536
+ },
+ "servo": {
+  "wind_N": 7.3186740000000015,
+  "wind_Nm": 0.10978011000000001,
+  "torque_at_mm": {
+   "2": 0.3102558528085915,
+   "5": 0.6109694670214788,
+   "10": 1.1121588240429576,
+   "20": 2.1145375380859153
+  },
+  "max_offset_mm_for_1p5": 5.023582566935408,
+  "static_only_20mm": 0.19807011000000002
+ }
+}
