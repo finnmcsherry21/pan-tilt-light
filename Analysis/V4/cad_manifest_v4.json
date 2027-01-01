@@ -1,0 +1,176 @@
+{
+  "version": "V4",
+  "parts": {
+    "Metal_Adapter_Plate_6061_V4": {
+      "step": "CAD/Parts/Metal_Adapter_Plate_6061_V4.step",
+      "size_mm": [
+        76.0,
+        62.0,
+        4.0
+      ],
+      "volume_cm3": 17.65,
+      "mass_g": 47.7,
+      "material": "5052-H32/6061-T6 Al"
+    },
+    "Metal_Base_Housing_5052_V4": {
+      "step": "CAD/Parts/Metal_Base_Housing_5052_V4.step",
+      "size_mm": [
+        76.0,
+        62.0,
+        57.5
+      ],
+      "volume_cm3": 59.31,
+      "mass_g": 160.1,
+      "material": "5052-H32/6061-T6 Al"
+    },
+    "Metal_Pan_Yoke_5052_V4": {
+      "step": "CAD/Parts/Metal_Pan_Yoke_5052_V4.step",
+      "size_mm": [
+        107.0,
+        38.0,
+        117.0
+      ],
+      "volume_cm3": 49.54,
+      "mass_g": 133.8,
+      "material": "5052-H32/6061-T6 Al"
+    },
+    "Metal_Light_Cradle_5052_V4": {
+      "step": "CAD/Parts/Metal_Light_Cradle_5052_V4.step",
+      "size_mm": [
+        83.0,
+        34.0,
+        63.0
+      ],
+      "volume_cm3": 20.39,
+      "mass_g": 55.1,
+      "material": "5052-H32/6061-T6 Al"
+    },
+    "P_Hinge_Fit_Gauge_V4": {
+      "step": "CAD/Parts/P_Hinge_Fit_Gauge_V4.step",
+      "size_mm": [
+        118.0,
+        69.0,
+        6.0
+      ],
+      "volume_cm3": 31.75,
+      "mass_g": 39.4,
+      "material": "PLA (<=45C shaded/jig)"
+    },
+    "P_Bench_Test_Stand_V4": {
+      "step": "CAD/Parts/P_Bench_Test_Stand_V4.step",
+      "size_mm": [
+        108.0,
+        88.0,
+        36.0
+      ],
+      "volume_cm3": 143.24,
+      "mass_g": 177.6,
+      "material": "PLA (<=45C shaded/jig)"
+    },
+    "P_Console_Dock_V4": {
+      "step": "CAD/Parts/P_Console_Dock_V4.step",
+      "size_mm": [
+        78.0,
+        40.0,
+        46.0
+      ],
+      "volume_cm3": 54.46,
+      "mass_g": 67.5,
+      "material": "PLA (<=45C shaded/jig)"
+    },
+    "P_Fit_Coupon_V4": {
+      "step": "CAD/Parts/P_Fit_Coupon_V4.step",
+      "size_mm": [
+        92.0,
+        48.0,
+        8.0
+      ],
+      "volume_cm3": 31.06,
+      "mass_g": 38.5,
+      "material": "PLA (<=45C shaded/jig)"
+    }
+  },
+  "interferences_mm3": {
+    "Adapter_vs_Base": 0.0,
+    "Base_vs_Yoke": 0.0,
+    "Yoke_vs_Cradle": 0.0,
+    "Cradle_vs_SS3": 0.0,
+    "Yoke_vs_SS3": 0.0
+  },
+  "plate1_pla": [
+    {
+      "name": "P_Bench_Test_Stand_V4",
+      "bounds_mm": [
+        [
+          16.0,
+          26.0,
+          0.0
+        ],
+        [
+          124.0,
+          114.0,
+          36.0
+        ]
+      ],
+      "mass_g": 177.6
+    },
+    {
+      "name": "P_Hinge_Fit_Gauge_V4",
+      "bounds_mm": [
+        [
+          11.0,
+          143.5,
+          0.0
+        ],
+        [
+          129.0,
+          212.5,
+          6.0
+        ]
+      ],
+      "mass_g": 39.4
+    },
+    {
+      "name": "P_Console_Dock_V4",
+      "bounds_mm": [
+        [
+          151.0,
+          50.0,
+          0.0
+        ],
+        [
+          229.0,
+          90.0,
+          46.0
+        ]
+      ],
+      "mass_g": 67.5
+    },
+    {
+      "name": "P_Fit_Coupon_V4",
+      "bounds_mm": [
+        [
+          144.0,
+          154.0,
+          0.0
+        ],
+        [
+          236.0,
+          202.0,
+          8.0
+        ]
+      ],
+      "mass_g": 38.5
+    }
+  ],
+  "hood_mass_breakdown_g": {
+    "Metal_Adapter_Plate_6061_V4": 47.7,
+    "Metal_Base_Housing_5052_V4": 160.1,
+    "Metal_Pan_Yoke_5052_V4": 133.8,
+    "Metal_Light_Cradle_5052_V4": 55.1,
+    "DS3225MG_x2": 120.0,
+    "SS3_Pod": 355.0,
+    "Bearings_6805_608_Hardware": 95.0
+  },
+  "hood_total_mass_g": 966.7
+}

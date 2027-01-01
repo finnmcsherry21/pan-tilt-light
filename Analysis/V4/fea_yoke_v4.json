@@ -1,0 +1,61 @@
+{
+  "part": "Metal_Pan_Yoke_5052_V4",
+  "material": "5052-H32 Aluminum (E=70 GPa, nu=0.33, Sy=193 MPa)",
+  "load_N": [
+    0.0,
+    26.0,
+    -48.0
+  ],
+  "meshes": [
+    {
+      "h_mm": 5.5,
+      "elements": 6332,
+      "gamma_min": 0.05166352214768992,
+      "gamma_mean": 0.7263245127042663,
+      "vm_max_MPa": 8.863,
+      "vm_p999_MPa": 8.66,
+      "disp_max_mm": 0.2462,
+      "residual": 8.205608394572673e-10,
+      "F_applied_N": [
+        0.0,
+        26.0,
+        -48.0
+      ],
+      "R_reaction_N": [
+        -0.0,
+        -26.0,
+        48.0
+      ],
+      "force_equilibrium_err_N": 1.2203420784547732e-09,
+      "sf_yield_max": 21.78,
+      "sf_yield_p999": 22.29
+    },
+    {
+      "h_mm": 3.5,
+      "elements": 11784,
+      "gamma_min": 0.1023600090486837,
+      "gamma_mean": 0.7565751048788635,
+      "vm_max_MPa": 9.277,
+      "vm_p999_MPa": 8.035,
+      "disp_max_mm": 0.2485,
+      "residual": 1.3439986452495908e-09,
+      "F_applied_N": [
+        0.0,
+        26.0,
+        -48.0
+      ],
+      "R_reaction_N": [
+        0.0,
+        -26.0,
+        48.0
+      ],
+      "force_equilibrium_err_N": 6.783384071393795e-10,
+      "sf_yield_max": 20.8,
+      "sf_yield_p999": 24.02
+    }
+  ],
+  "convergence_pct": {
+    "vm_p999_delta_pct": 7.78,
+    "disp_delta_pct": 0.93
+  }
+}

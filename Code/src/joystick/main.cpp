@@ -1,19 +1,14 @@
-// Joystick box (in the cabin).
-// Reads the 2-axis joystick and its push button, and sends a ControlPacket to
-// the light unit 50 times a second over ESP-NOW.
-//
-// Button: short press = toggle aiming on/off, hold ~1 s = toggle the light.
-// Status LED: fast blink = no link to the light unit
-//             slow blink = linked, aiming off
-//             solid      = linked, aiming on
+// PanTiltLight V4 — Cabin Joystick Controller (ESP32 in ABS handheld box).
+// Sends CRC-8-protected ControlPackets at 50 Hz over ESP-NOW.
+// Button: short press = toggle aiming on/off, hold 0.8 s = toggle SS3 light.
 
 #include <Arduino.h>
 #include "Config.h"
 #include "LinkProtocol.h"
+#include "ControlMath.h"
 #include "Radio.h"
 
-// ---------------- Link state (written from the radio callback) ----------------
-static volatile uint32_t lastAckMs = 0;  // last time the light unit ACKed a packet
+static volatile uint32_t lastAckMs = 0;
 static volatile uint32_t sendOk = 0, sendFail = 0;
 
 static void onDataSent(const uint8_t *, esp_now_send_status_t status) {
@@ -27,20 +22,17 @@ static void onDataSent(const uint8_t *, esp_now_send_status_t status) {
 
 static bool linkUp() {
   uint32_t ack = lastAckMs;
-  return ack != 0 && (millis() - ack) < LINK_TIMEOUT_MS;
+  return ack != 0 && (int32_t)(millis() - ack) < (int32_t)LINK_TIMEOUT_MS;
 }
 
-// ---------------- Joystick ----------------
 static int centerX = 2048, centerY = 2048;
 
 static int readAverage(int pin, int samples) {
   long sum = 0;
   for (int i = 0; i < samples; i++) sum += analogRead(pin);
-  return sum / samples;
+  return (int)(sum / samples);
 }
 
-// The stick's resting point is rarely exactly 2048 on an ESP32, so measure it
-// at boot. If it's way off (stick held, or wire unplugged), fall back to 2048.
 static void calibrateCenter() {
   int x = readAverage(JOY_X_PIN, 64);
   int y = readAverage(JOY_Y_PIN, 64);
@@ -49,26 +41,11 @@ static void calibrateCenter() {
   centerX = okX ? x : 2048;
   centerY = okY ? y : 2048;
   Serial.printf("Joystick centre: X=%d%s  Y=%d%s\n", centerX,
-                okX ? "" : " (reading looked wrong - is the stick wired / centred?)",
+                okX ? "" : " (out of range, using 2048)",
                 centerY,
-                okY ? "" : " (reading looked wrong - is the stick wired / centred?)");
+                okY ? "" : " (out of range, using 2048)");
 }
 
-// Raw ADC -> -1000..1000 with the deadband removed, scaled separately on each
-// side of centre so full deflection reaches 1000 both ways.
-static int16_t normalize(int raw, int center, bool invert) {
-  int d = raw - center;
-  int mag = abs(d);
-  if (mag <= JOY_DEADBAND) return 0;
-  int span = (d > 0 ? 4095 - center : center) - JOY_DEADBAND;
-  if (span < 1) span = 1;
-  long out = (long)(mag - JOY_DEADBAND) * 1000 / span;
-  if (out > 1000) out = 1000;
-  if (d < 0) out = -out;
-  return invert ? -out : out;
-}
-
-// ---------------- Button ----------------
 static bool aimEnabled = false;
 static bool lightOn = false;
 
@@ -83,10 +60,10 @@ static void updateButton(uint32_t now) {
   }
   if (now - changedMs >= BUTTON_DEBOUNCE_MS && r != stable) {
     stable = r;
-    if (stable == LOW) {  // pressed
+    if (stable == LOW) {
       pressedMs = now;
       longFired = false;
-    } else if (!longFired) {  // released before the long-press time
+    } else if (!longFired) {
       aimEnabled = !aimEnabled;
       Serial.printf("Aiming %s\n", aimEnabled ? "ON" : "OFF");
     }
@@ -98,12 +75,11 @@ static void updateButton(uint32_t now) {
   }
 }
 
-// ---------------- Status LED ----------------
 static void updateLed(uint32_t now, bool linked) {
   bool on;
-  if (!linked) on = (now / 100) % 2;          // 5 Hz: no link
-  else if (!aimEnabled) on = (now / 500) % 2; // 1 Hz: linked, idle
-  else on = true;                             // solid: aiming
+  if (!linked) on = (now / 100) % 2;
+  else if (!aimEnabled) on = (now / 500) % 2;
+  else on = true;
   digitalWrite(JOY_STATUS_LED_PIN, on);
 }
 
@@ -114,11 +90,11 @@ void setup() {
 
   Serial.begin(115200);
   delay(50);
-  Serial.println("\n=== PanTiltLight: JOYSTICK BOX ===");
+  Serial.println("\n=== PanTiltLight V4: JOYSTICK BOX ===");
   Serial.printf("Reset reason: %s\n", resetReasonName(esp_reset_reason()));
 
   analogReadResolution(12);
-  analogSetAttenuation(ADC_11db);  // full 0-3.3 V range
+  analogSetAttenuation(ADC_11db);
   calibrateCenter();
 
   initEspNowOrRestart();
@@ -135,7 +111,7 @@ void setup() {
   }
   printMac("Sending to light unit: ", LIGHT_UNIT_MAC);
 
-  enableLoopWDT();  // reboot automatically if loop() ever hangs
+  enableLoopWDT();
 }
 
 void loop() {
@@ -148,8 +124,6 @@ void loop() {
   static bool wasLinked = false;
   if (wasLinked && !linked) {
     Serial.println("LINK LOST to light unit");
-    // Match what the light unit does, so the light doesn't unexpectedly come
-    // back on by itself when the link recovers.
     if (LIGHT_OFF_ON_LINK_LOSS) lightOn = false;
   } else if (!wasLinked && linked) {
     Serial.println("Link OK");
@@ -164,18 +138,19 @@ void loop() {
     lastSend = now;
 
     ControlPacket p = {};
-    p.magic = LINK_MAGIC;
+    p.magic   = LINK_MAGIC;
     p.version = LINK_VERSION;
-    p.flags = (aimEnabled ? FLAG_AIM_ENABLED : 0) | (lightOn ? FLAG_LIGHT_ON : 0);
-    p.seq = seq++;
-    p.x = normalize(analogRead(JOY_X_PIN), centerX, JOY_INVERT_X);
-    p.y = normalize(analogRead(JOY_Y_PIN), centerY, JOY_INVERT_Y);
+    p.flags   = (aimEnabled ? FLAG_AIM_ENABLED : 0) | (lightOn ? FLAG_LIGHT_ON : 0);
+    p.seq     = seq++;
+    p.x       = ptl::normalizeStick(analogRead(JOY_X_PIN), centerX, JOY_INVERT_X);
+    p.y       = ptl::normalizeStick(analogRead(JOY_Y_PIN), centerY, JOY_INVERT_Y);
+    p.crc8    = packetCrc(p);
     esp_now_send(LIGHT_UNIT_MAC, (const uint8_t *)&p, sizeof(p));
 
     static uint32_t lastPrint = 0;
     if (now - lastPrint >= 500) {
       lastPrint = now;
-      Serial.printf("link=%s aim=%d light=%d x=%5d y=%5d  ok=%lu fail=%lu\n",
+      Serial.printf("link=%s aim=%d light=%d x=%5d y=%5d ok=%lu fail=%lu\n",
                     linked ? "UP  " : "DOWN", aimEnabled, lightOn, p.x, p.y,
                     (unsigned long)sendOk, (unsigned long)sendFail);
     }

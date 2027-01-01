@@ -1,30 +1,25 @@
-// Light unit (on the hood).
-// Receives ControlPackets from the joystick box and drives the pan/tilt servos
-// and the light MOSFET.
-//
-// Failsafe: if no valid packet arrives for LINK_TIMEOUT_MS the servos HOLD
-// their current position (no sudden moves) and the light turns off
-// (configurable in Config.h). Normal control resumes as soon as packets return.
-//
-// On-board blue LED: fast blink = no link, solid = linked.
+// PanTiltLight V4 — Light Power-Box Unit (ESP32 behind passenger kick panel).
+// Receives CRC-8-protected ControlPackets from the cabin joystick box, drives
+// the IP66 DS3225MG pan/tilt servos with staggered startup and slew limiting,
+// switches the Diode Dynamics SS3 LED pod via TC4427+IRLZ44N, and enforces
+// link-loss, overvoltage (>15.6V), and undervoltage (<11.2V) safety cutoffs.
 
 #include <Arduino.h>
 #include <ESP32Servo.h>
 #include "Config.h"
 #include "LinkProtocol.h"
+#include "ControlMath.h"
 #include "Radio.h"
 
-// ---------------- Received data (shared with the radio callback) ----------------
 static portMUX_TYPE rxMux = portMUX_INITIALIZER_UNLOCKED;
 static ControlPacket latest = {};
-static uint32_t lastRxMs = 0;  // 0 = never received anything
+static uint32_t lastRxMs = 0;
 static volatile uint32_t rxGood = 0, rxRejected = 0;
 
 static bool senderAllowed(const uint8_t *mac) {
   return macIsZero(JOYSTICK_MAC) || memcmp(mac, JOYSTICK_MAC, 6) == 0;
 }
 
-// Runs in the Wi-Fi task, not loop(). Validate everything before trusting it.
 static void onDataRecv(const uint8_t *mac, const uint8_t *data, int len) {
   if (len != (int)sizeof(ControlPacket) || !senderAllowed(mac)) {
     rxRejected++;
@@ -32,12 +27,12 @@ static void onDataRecv(const uint8_t *mac, const uint8_t *data, int len) {
   }
   ControlPacket p;
   memcpy(&p, data, sizeof(p));
-  if (p.magic != LINK_MAGIC || p.version != LINK_VERSION) {
+  if (!packetValid(p)) {
     rxRejected++;
     return;
   }
-  p.x = constrain(p.x, -1000, 1000);
-  p.y = constrain(p.y, -1000, 1000);
+  p.x = ptl::clampVal<int16_t>(p.x, -1000, 1000);
+  p.y = ptl::clampVal<int16_t>(p.y, -1000, 1000);
 
   portENTER_CRITICAL(&rxMux);
   latest = p;
@@ -46,30 +41,36 @@ static void onDataRecv(const uint8_t *mac, const uint8_t *data, int len) {
   rxGood++;
 }
 
-// ---------------- Outputs ----------------
 static Servo panServo, tiltServo;
 static float panDeg = PAN_HOME_DEG, tiltDeg = TILT_HOME_DEG;
-
-static int degToUs(float deg) {
-  float us = SERVO_MIN_US + (deg / SERVO_TRAVEL_DEG) * (SERVO_MAX_US - SERVO_MIN_US);
-  return constrain((int)lroundf(us), SERVO_MIN_US, SERVO_MAX_US);
-}
+static ptl::VbatMonitor vbatMon;
 
 static void writeServos() {
-  panDeg = constrain(panDeg, PAN_MIN_DEG, PAN_MAX_DEG);
-  tiltDeg = constrain(tiltDeg, TILT_MIN_DEG, TILT_MAX_DEG);
-  panServo.writeMicroseconds(degToUs(panDeg));
-  tiltServo.writeMicroseconds(degToUs(tiltDeg));
+  panDeg  = ptl::clampVal(panDeg, PAN_MIN_DEG, PAN_MAX_DEG);
+  tiltDeg = ptl::clampVal(tiltDeg, TILT_MIN_DEG, TILT_MAX_DEG);
+  panServo.writeMicroseconds(ptl::degToUs(panDeg));
+  tiltServo.writeMicroseconds(ptl::degToUs(tiltDeg));
 }
 
 static void setLight(bool on) {
   if (LIGHT_PIN >= 0) digitalWrite(LIGHT_PIN, on ? HIGH : LOW);
 }
 
-// Move `value` toward `target` by at most `maxStep`.
-static float approach(float value, float target, float maxStep) {
-  if (value < target) return min(value + maxStep, target);
-  return max(value - maxStep, target);
+static float readBatteryVoltage() {
+  uint32_t mvSum = 0;
+  for (int i = 0; i < 8; i++) mvSum += analogReadMilliVolts(VBAT_ADC_PIN);
+  float vAdc = (mvSum / 8.0f) / 1000.0f;
+  return vAdc * VBAT_DIVIDER_RATIO;
+}
+
+static const char *vbatName(ptl::VbatState s) {
+  switch (s) {
+    case ptl::VbatState::OK:              return "OK";
+    case ptl::VbatState::USB_BENCH:       return "USB_BENCH";
+    case ptl::VbatState::OVERVOLT_FAULT:  return "OVERVOLT_CUTOFF";
+    case ptl::VbatState::UNDERVOLT_FAULT: return "UNDERVOLT_CUTOFF";
+    default:                              return "UNK";
+  }
 }
 
 void setup() {
@@ -81,22 +82,27 @@ void setup() {
   pinMode(LIGHT_STATUS_LED_PIN, OUTPUT);
   digitalWrite(LIGHT_STATUS_LED_PIN, LOW);
 
+  analogReadResolution(12);
+  analogSetPinAttenuation(VBAT_ADC_PIN, ADC_11db);
+
   Serial.begin(115200);
   delay(50);
-  Serial.println("\n=== PanTiltLight: LIGHT UNIT ===");
+  Serial.println("\n=== PanTiltLight V4: LIGHT POWER-BOX UNIT ===");
   Serial.printf("Reset reason: %s\n", resetReasonName(esp_reset_reason()));
+  Serial.printf("Pins: PAN=%d TILT=%d LIGHT=%d VBAT_ADC=%d\n",
+                PAN_SERVO_PIN, TILT_SERVO_PIN, LIGHT_PIN, VBAT_ADC_PIN);
 
   ESP32PWM::allocateTimer(0);
   ESP32PWM::allocateTimer(1);
   panServo.setPeriodHertz(50);
   tiltServo.setPeriodHertz(50);
-  // Home one servo at a time. Both jump at full speed here, and two start-up
-  // currents together can pull the 6 V rail down and reset the ESP32.
+
+  // Stagger servo attach to prevent simultaneous startup inrush.
   panServo.attach(PAN_SERVO_PIN, SERVO_MIN_US, SERVO_MAX_US);
-  panServo.writeMicroseconds(degToUs(panDeg));
+  panServo.writeMicroseconds(ptl::degToUs(panDeg));
   delay(SERVO_START_GAP_MS);
   tiltServo.attach(TILT_SERVO_PIN, SERVO_MIN_US, SERVO_MAX_US);
-  writeServos();  // go to home
+  writeServos();
 
   initEspNowOrRestart();
   esp_now_register_recv_cb(onDataRecv);
@@ -105,7 +111,7 @@ void setup() {
   else
     printMac("Accepting packets only from: ", JOYSTICK_MAC);
 
-  enableLoopWDT();  // reboot automatically if loop() ever hangs
+  enableLoopWDT();
 }
 
 void loop() {
@@ -124,16 +130,15 @@ void loop() {
   rxMs = lastRxMs;
   portEXIT_CRITICAL(&rxMux);
 
-  // Signed: a packet can land after `now` was read, which makes the age -1 ms.
-  // Unsigned, that wrapped to 49 days and dropped the link for one cycle (the light blinked).
   bool linked = rxMs != 0 && (int32_t)(now - rxMs) < (int32_t)LINK_TIMEOUT_MS;
+  float vbat = readBatteryVoltage();
+  ptl::VbatState vState = vbatMon.update(vbat, now);
 
   static bool wasLinked = false;
   if (wasLinked != linked)
-    Serial.println(linked ? "Link OK" : "LINK LOST - holding position");
+    Serial.println(linked ? "Link OK" : "LINK LOST - holding servos, light OFF");
   wasLinked = linked;
 
-  // Smooth the stick so the head doesn't jerk.
   static float smoothX = 0, smoothY = 0;
   static bool lightState = false;
 
@@ -142,31 +147,35 @@ void loop() {
     smoothY += (p.y - smoothY) * STICK_SMOOTHING;
 
     if (p.flags & FLAG_AIM_ENABLED) {
-      // Rate control: stick deflection = speed, centred stick = stay put.
-      panDeg += (smoothX / 1000.0f) * MAX_SPEED_DEG_S * dt;
+      panDeg  += (smoothX / 1000.0f) * MAX_SPEED_DEG_S * dt;
       tiltDeg += (smoothY / 1000.0f) * MAX_SPEED_DEG_S * dt;
     } else {
-      // Aiming switched off: glide back to home.
-      panDeg = approach(panDeg, PAN_HOME_DEG, HOME_SPEED_DEG_S * dt);
-      tiltDeg = approach(tiltDeg, TILT_HOME_DEG, HOME_SPEED_DEG_S * dt);
+      panDeg  = ptl::approach(panDeg, PAN_HOME_DEG, HOME_SPEED_DEG_S * dt);
+      tiltDeg = ptl::approach(tiltDeg, TILT_HOME_DEG, HOME_SPEED_DEG_S * dt);
     }
-    lightState = p.flags & FLAG_LIGHT_ON;
+    lightState = (p.flags & FLAG_LIGHT_ON) != 0;
   } else {
-    // FAILSAFE: forget the last stick position (so it can't keep driving the
-    // servos) and hold where we are.
     smoothX = smoothY = 0;
     if (LIGHT_OFF_ON_LINK_LOSS) lightState = false;
   }
 
+  // Hardware voltage protection overrides light request.
+  if (!vbatMon.lightPermitted()) {
+    lightState = false;
+  }
+
   writeServos();
   setLight(lightState);
-  digitalWrite(LIGHT_STATUS_LED_PIN, linked ? HIGH : (now / 100) % 2);
+
+  // LED: fast blink = fault or no link, solid = linked & healthy
+  bool healthy = linked && (vState == ptl::VbatState::OK || vState == ptl::VbatState::USB_BENCH);
+  digitalWrite(LIGHT_STATUS_LED_PIN, healthy ? HIGH : (now / 100) % 2);
 
   static uint32_t lastPrint = 0;
   if (now - lastPrint >= 500) {
     lastPrint = now;
-    Serial.printf("link=%s pan=%6.1f tilt=%6.1f light=%d  good=%lu rejected=%lu\n",
-                  linked ? "UP  " : "DOWN", panDeg, tiltDeg, lightState,
-                  (unsigned long)rxGood, (unsigned long)rxRejected);
+    Serial.printf("link=%s vbat=%5.2fV(%s) pan=%5.1f tilt=%5.1f light=%d good=%lu rej=%lu\n",
+                  linked ? "UP  " : "DOWN", vbat, vbatName(vState), panDeg, tiltDeg,
+                  lightState, (unsigned long)rxGood, (unsigned long)rxRejected);
   }
 }
